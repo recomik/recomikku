@@ -188,6 +188,11 @@ object RecomAuth {
 
     fun signOut() = write(null)
 
+    /** Null when signed out. */
+    fun userId(): String? = runCatching {
+        read()?.get("user")?.jsonObject?.get("id")?.jsonPrimitive?.content
+    }.getOrNull()
+
     private suspend fun token(): String? = mutex.withLock {
         val session = read() ?: return@withLock null
         val expires = session["expires_at"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0

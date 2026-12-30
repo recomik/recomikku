@@ -214,7 +214,7 @@ Gradle `-P` flags (`gradle/build-logic/src/main/kotlin/mihon/gradle/BuildConfig.
 ./gradlew assemblePreview                  # preview (beta) APK, CI equivalent
 ./gradlew assemblePreview -Penable-updater # Recomikku CI build
 ./gradlew assembleRelease                  # release APK
-./gradlew testDebugUnitTest                # CI unit tests
+./gradlew testDebugUnitTest                # unit tests (CI does not run them)
 ./gradlew test                             # all unit tests
 ./gradlew installDebug                     # install to device/emulator
 ./gradlew :data:generateSqlDelightInterface  # after .sq / .sqm changes
@@ -231,6 +231,14 @@ Gradle `-P` flags (`gradle/build-logic/src/main/kotlin/mihon/gradle/BuildConfig.
 - **Framework:** JUnit (Jupiter) + Kotest assertions + MockK
 - **Locations:** `domain/src/test/`, `app/src/test/` (e.g. `MigratorTest.kt`). No broad UI test suite — focus on domain and critical logic.
 - **Single class:** `./gradlew :domain:testDebugUnitTest --tests "*.ClassName"`
+
+---
+
+## Recom account sync
+
+- `ui/foryou/RecomSync.kt` uploads and downloads, `RecomMerge.kt` holds the merge rules, `RecomSyncWorker.kt` retries.
+- The server is `app/api/sync/route.ts` in `recomik/recom`. Keep its JSON shape compatible with iOS.
+- Progress only moves forward. Not yet tested on real devices.
 
 ---
 

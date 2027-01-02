@@ -8,6 +8,9 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import eu.kanade.domain.ui.model.ThemeMode
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -28,10 +31,16 @@ internal fun AppThemeModePreferenceWidget(
             MultiChoiceSegmentedButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = PrefsHorizontalPadding),
+                    .padding(horizontal = PrefsHorizontalPadding)
+                    // KMK -->
+                    .semantics { isTraversalGroup = true },
+                // KMK <--
             ) {
                 options.onEachIndexed { index, (mode, labelRes) ->
                     SegmentedButton(
+                        // KMK -->
+                        modifier = Modifier.semantics { traversalIndex = index.toFloat() },
+                        // KMK <--
                         checked = mode == value,
                         onCheckedChange = { onItemClick(mode) },
                         shape = SegmentedButtonDefaults.itemShape(

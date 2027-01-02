@@ -290,7 +290,14 @@ data object ForYouTab : Tab {
         }
 
         val listState = rememberLazyListState()
-        val solid by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || result == null } }
+        // KMK -->
+        // Opaque as soon as content scrolls under the bar, so nothing visible there is untappable.
+        val solid by remember {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 || result == null
+            }
+        }
+        // KMK <--
 
         Scaffold(
             tabletMaxWidth = Dp.Unspecified,

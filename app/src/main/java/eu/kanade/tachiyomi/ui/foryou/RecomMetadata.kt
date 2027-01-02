@@ -4,12 +4,14 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -125,6 +127,37 @@ internal object RecomMetadata {
         return runCatching { fetch(id) }.getOrNull()?.also { meta ->
             cache[id] = CachedTitleMeta(System.currentTimeMillis(), meta)
             persist()
+        }
+    }
+
+    /** AniList id to country of origin. Ids that fail to load are left out. */
+    suspend fun origins(ids: List<Long>): Map<Long, String> {
+        val known = ids.mapNotNull { id -> peek(id)?.origin?.let { id to it } }.toMap()
+        val fetched = mutableMapOf<Long, String>()
+        ids.filterNot { it in known }.chunked(50).forEach { chunk ->
+            runCatching { fetchOrigins(chunk) }.onSuccess { fetched.putAll(it) }
+        }
+        return known + fetched
+    }
+
+    private suspend fun fetchOrigins(ids: List<Long>): Map<Long, String> = withIOContext {
+        val query = "query(\$ids:[Int]){Page(perPage:50){media(id_in:\$ids,type:MANGA){id countryOfOrigin}}}"
+        val body = buildJsonObject {
+            put("query", query)
+            putJsonObject("variables") { putJsonArray("ids") { ids.forEach { add(it.toInt()) } } }
+        }.toString().toRequestBody("application/json".toMediaType())
+        val request = Request.Builder().url("https://graphql.anilist.co").post(body).build()
+        Injekt.get<NetworkHelper>().client.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "HTTP ${response.code}" }
+            Json.parseToJsonElement(response.body.string())
+                .jsonObject.getValue("data").jsonObject.getValue("Page").jsonObject.getValue("media").jsonArray
+                .mapNotNull { element ->
+                    val media = element.jsonObject
+                    val id = media.getValue("id").jsonPrimitive.content.toLong()
+                    val origin = media["countryOfOrigin"]?.jsonPrimitive?.content?.takeIf { it != "null" }
+                    origin?.let { id to it }
+                }
+                .toMap()
         }
     }
 

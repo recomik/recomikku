@@ -57,6 +57,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,17 +74,6 @@ import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -94,6 +86,17 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 // KMK -->
 private const val EXPLORE_CACHE_TTL_MS = 30L * 24 * 60 * 60 * 1000L
@@ -310,7 +313,10 @@ private fun GenreCard(genre: String, cover: GenreCover?, onClick: () -> Unit, mo
             .clip(shape)
             .background(Color(cover?.color ?: DEFAULT_TINT).copy(alpha = 0.25f))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .pressable(onClick),
+            .pressable(onClick)
+            // KMK -->
+            .semantics { contentDescription = genre },
+        // KMK <--
     ) {
         if (cover != null) {
             AsyncImage(
@@ -327,7 +333,8 @@ private fun GenreCard(genre: String, cover: GenreCover?, onClick: () -> Unit, mo
         )
         Text(
             genre,
-            Modifier.align(Alignment.BottomStart).padding(14.dp),
+            // The card carries the label, so the text is not announced twice.
+            Modifier.align(Alignment.BottomStart).padding(14.dp).clearAndSetSemantics {},
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
         )

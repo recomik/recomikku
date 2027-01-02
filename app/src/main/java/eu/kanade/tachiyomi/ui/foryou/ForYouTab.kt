@@ -99,6 +99,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -899,6 +900,10 @@ private fun RankedPosterItem(
                 fontWeight = FontWeight.Black,
                 color = fillColor,
                 lineHeight = numeralSize,
+                // KMK -->
+                // Decorative fill layer; the outline layer below already exposes the rank.
+                modifier = Modifier.clearAndSetSemantics {},
+                // KMK <--
             )
             Text(
                 text = "$rank",

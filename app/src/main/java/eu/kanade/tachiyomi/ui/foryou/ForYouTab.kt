@@ -88,7 +88,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
@@ -104,6 +107,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -672,18 +676,23 @@ private fun Billboard(
                     Modifier
                         .size(width, 5.dp)
                         .clip(CircleShape)
-                        .background(onBackground.copy(alpha = 0.24f)),
-                ) {
-                    if (active) {
-                        Box(
-                            Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(if (motion) progress.value else 1f)
-                                .clip(CircleShape)
-                                .background(primary),
-                        )
-                    }
-                }
+                        .background(onBackground.copy(alpha = 0.24f))
+                        // KMK -->
+                        // Read progress while drawing so each animation frame does not recompose the hero.
+                        .drawBehind {
+                            if (active) {
+                                val filled = size.width * if (motion) progress.value else 1f
+                                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - filled else 0f
+                                drawRoundRect(
+                                    color = primary,
+                                    topLeft = Offset(left, 0f),
+                                    size = Size(filled, size.height),
+                                    cornerRadius = CornerRadius(size.height / 2),
+                                )
+                            }
+                        },
+                    // KMK <--
+                )
             }
         }
     }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,7 +155,7 @@ import java.text.DecimalFormat
 private const val RECOM_URL = "https://getrecom.vercel.app"
 private const val FOR_YOU_URL = "$RECOM_URL/api/for-you"
 private const val ANILIST_TRACKER = 2L
-private const val HERO_DURATION_MS = 6_500
+private const val HERO_DURATION_MS = 8_000
 
 @Serializable
 data class Pick(val id: Long, val title: String, val cover: String) : java.io.Serializable
@@ -475,9 +476,16 @@ private fun Billboard(
     val tablet = isTabletUi()
     val progress = remember { Animatable(0f) }
 
-    LaunchedEffect(pager.settledPage, paused, picks.size) {
-        progress.snapTo(0f)
-        if (!paused && picks.size > 1) {
+    // KMK -->
+    // A manual swipe hands control to the reader, so auto-advance stops.
+    var userSwiped by remember { mutableStateOf(false) }
+    val dragged by pager.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) userSwiped = true }
+    // KMK <--
+
+    LaunchedEffect(pager.settledPage, paused, picks.size, userSwiped) {
+        progress.snapTo(if (userSwiped) 1f else 0f)
+        if (!paused && !userSwiped && picks.size > 1) {
             if (motion) {
                 progress.animateTo(1f, tween(HERO_DURATION_MS, easing = LinearEasing))
             } else {

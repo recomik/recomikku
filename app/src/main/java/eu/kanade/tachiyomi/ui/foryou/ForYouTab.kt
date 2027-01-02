@@ -80,6 +80,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -274,15 +275,24 @@ data object ForYouTab : Tab {
             .filter { it.items.isNotEmpty() }
         val allPicks = remember(allShelves) { allShelves.flatMap { it.items }.distinctBy(Pick::id) }
 
-        val shelves = remember(allShelves, originFilter) {
+        // KMK -->
+        var origins by remember { mutableStateOf(emptyMap<Long, String>()) }
+        LaunchedEffect(originFilter != null, allPicks) {
+            if (originFilter != null) origins = RecomMetadata.origins(allPicks.map { it.id })
+        }
+        // KMK <--
+
+        val shelves = remember(allShelves, originFilter, origins) {
             if (originFilter == null) {
                 allShelves
             } else {
                 allShelves.map { shelf ->
                     shelf.copy(
                         items = shelf.items.filter { pick ->
-                            val meta = RecomMetadata.peek(pick.id)
-                            meta == null || meta.origin == originFilter
+                            // KMK -->
+                            val origin = origins[pick.id] ?: RecomMetadata.peek(pick.id)?.origin
+                            origin == null || origin == originFilter
+                            // KMK <--
                         },
                     )
                 }.filter { it.items.isNotEmpty() }
@@ -376,18 +386,26 @@ data object ForYouTab : Tab {
                                     )
                                 }
                             } else {
-                                item(key = "billboard") {
-                                    val heroHeight = Modifier.fillParentMaxHeight(if (tablet) 0.56f else 0.64f)
-                                    Billboard(
-                                        picks = allShelves.first().items.take(5),
-                                        paused = selected != null,
-                                        modifier = heroHeight,
-                                        onSelect = { selected = it },
-                                        onFindSources = {
-                                            navigator.push(GlobalSearchScreen(it.title, offerExtensions = true))
-                                        },
-                                    )
+                                // KMK -->
+                                val heroPicks = shelves.firstOrNull()?.items.orEmpty().take(5)
+                                if (heroPicks.isNotEmpty()) {
+                                    item(key = "billboard") {
+                                        val heroHeight = Modifier.fillParentMaxHeight(if (tablet) 0.56f else 0.64f)
+                                        // Restart the carousel at the first slide when the filter changes.
+                                        key(originFilter) {
+                                            Billboard(
+                                                picks = heroPicks,
+                                                paused = selected != null,
+                                                modifier = heroHeight,
+                                                onSelect = { selected = it },
+                                                onFindSources = {
+                                                    navigator.push(GlobalSearchScreen(it.title, offerExtensions = true))
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
+                                // KMK <--
                                 item(key = "origin_pills") {
                                     OriginFilterRow(
                                         selected = originFilter,
